@@ -69,7 +69,7 @@ body {
 			outline-offset: 2px;
 		}
 
-		h2 {
+		h1, .blog-title {
 			margin: 0;
 			font-size: 3em;
 			font-family: 'Nimbus Mono PS', 'Courier New', monospace;
@@ -85,6 +85,12 @@ body {
 		.logo {
 			transform: scale(1.05);
 		}
+	}
+}
+
+@media (width < 768px) {
+	body > hr {
+		display: none;
 	}
 }
 
@@ -140,6 +146,23 @@ main {
 	max-width: var(--main-content-width);
 	margin-inline: 1em;
 
+	aside > .newsletter-status {
+		margin: 1.5em 0 0;
+		padding: 0.75em 1.25em;
+		border-radius: 12px;
+		background-color: var(--newsletter-bg);
+		font-size: 0.9em;
+
+		&:empty {
+			display: none;
+		}
+
+		&[data-ok="0"] {
+			background-color: var(--status-abandoned-bg);
+			color: var(--status-abandoned-text);
+		}
+	}
+
 	aside > details.newsletter {
 		margin-top: 1.5em;
 		padding: 0;
@@ -190,14 +213,18 @@ main {
 			.newsletter-description {
 				margin: 0 0 0.75em;
 				font-size: 0.8em;
-				opacity: 0.7;
+				color: var(--muted-text-color);
 				line-height: 1.5;
 			}
 
 			.newsletter-courtesy {
 				margin: 0.75em 0 0;
 				font-size: 0.75em;
-				opacity: 0.7;
+				color: var(--muted-text-color);
+
+				a {
+					color: light-dark(#005fa8, lightskyblue);
+				}
 			}
 
 			form {
@@ -209,9 +236,9 @@ main {
 					font-size: 0.8em;
 					font-weight: 500;
 
-					span[aria-label="requerido"] {
+					span {
 						font-weight: 400;
-						opacity: 0.6;
+						color: var(--muted-text-color);
 					}
 				}
 
@@ -234,14 +261,15 @@ main {
 					}
 
 					&::placeholder {
-						opacity: 0.5;
+						color: var(--muted-text-color);
+						opacity: 1;
 					}
 				}
 
 				#email-hint {
 					margin: 0;
 					font-size: 0.75em;
-					opacity: 0.6;
+					color: var(--muted-text-color);
 				}
 
 				button {
@@ -459,7 +487,11 @@ aside.post-series {
 
 <div class="header-blog">
 
-<h2><a href="/blog" title="Inicio">mi<br>Blog</a></h2>
+{% if tags contains "post" %}
+<div class="blog-title"><a href="/blog" title="Inicio">mi<br>Blog</a></div>
+{% else %}
+<h1><a href="/blog" title="Inicio">mi<br>Blog</a></h1>
+{% endif %}
 
 </div>
 
@@ -503,21 +535,24 @@ aside.post-series {
 <main id="main" data-syntax-theme="vscode-plus">
 
 <aside aria-label="widget de suscripción a newsletter">
+<p id="newsletter-status" class="newsletter-status" role="status"></p>
 <details class="newsletter">
 
-<summary>Subscribirse a la newsletter</summary>
+<summary>Suscribirse a la newsletter</summary>
 
 <div class="newsletter-content">
 	<p class="newsletter-description">Recibí los posts nuevos directamente en tu e-mail.</p>
 
 	<form action="https://simple-newsletter.com/v1/subscriptions/" method="GET">
 		<input type="hidden" name="uri" value="https://iyaki.ar/posts/feed.xml">
+		<input type="hidden" name="return" value="{{ site.url }}{{ page.url | uri_escape }}">
+		<input type="hidden" name="redirect" value="true">
 
-		<label for="newsletter-email">E-mail <span aria-label="requerido">(requerido)</span></label>
+		<label for="newsletter-email">E-mail <span>(requerido)</span></label>
 		<input type="email" id="newsletter-email" name="email" required aria-describedby="email-hint" placeholder="tucorreo@ejemplo.com">
 		<p id="email-hint">Recibirás un e-mail de confirmación.</p>
 
-		<button type="submit">Subscribirme</button>
+		<button type="submit">Suscribirme</button>
 	</form>
 
 	<p class="newsletter-courtesy">Cortesía de <a href="https://simple-newsletter.com/" lang="en">Simple Newsletter</a></p>
@@ -525,6 +560,22 @@ aside.post-series {
 
 </details>
 </aside>
+
+<script>
+// El servicio vuelve a esta página con ?ok=1 o ?ok=0 después de suscribir.
+// Se muestra un texto fijo (nunca el del query string) y se limpia la URL: trae el e-mail.
+{
+	const status = document.getElementById('newsletter-status')
+	const ok = new URLSearchParams(location.search).get('ok')
+	if (status && (ok === '1' || ok === '0')) {
+		status.textContent = ok === '1'
+			? 'Listo: te enviamos un e-mail para confirmar la suscripción. Revisá también la carpeta de spam.'
+			: 'No se pudo completar la suscripción. Revisá el e-mail e intentá de nuevo en un rato.'
+		status.dataset.ok = ok
+		history.replaceState(null, '', location.pathname)
+	}
+}
+</script>
 
 <section>
 	{% render 'post-series', tags: tags, collections: collections, page: page %}
